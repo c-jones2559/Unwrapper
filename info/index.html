@@ -71,13 +71,40 @@ WHERE s.user_id = (SELECT id FROM user WHERE user_name = 'YOUR_USERNAME');" &gt;
             <li>Navidrome doesn't record how long you actually listened for, only that you got at least halfway, so each play counts as the whole song or the time until the next play, whichever's shorter.</li>
         </ul>
 
+        <p>If it's <a href="https://jellyfin.org/">Jellyfin</a> (10.11 or newer), its <a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting">Playback Reporting</a> plugin keeps a record of every play too. On your server, in Jellyfin's data folder (the one with <code>jellyfin.db</code> and <code>playback_reporting.db</code> in it), run:</p>
+        <div class="code-block">
+            <button class="copy-btn" type="button">Copy</button>
+<pre>sqlite3 -readonly jellyfin.db "
+ATTACH 'playback_reporting.db' AS pr;
+SELECT json_group_array(json_object(
+  'ts', strftime('%Y-%m-%dT%H:%M:%SZ', p.DateCreated, 'utc'),
+  'ms_played', MIN(p.PlayDuration * 1000, COALESCE(b.RunTimeTicks / 10000, p.PlayDuration * 1000)),
+  'platform', 'jellyfin',
+  'master_metadata_track_name', b.Name,
+  'master_metadata_album_artist_name', substr(b.artist_list, 1, instr(b.artist_list, '|') - 1),
+  'master_metadata_album_album_name', b.Album,
+  'artist_mbid', (SELECT ProviderValue FROM BaseItemProviders WHERE ItemId = b.Id AND ProviderId = 'MusicBrainzArtist'),
+  'genre', NULLIF(b.Genres, '')))
+FROM pr.PlaybackActivity p
+JOIN (SELECT *, COALESCE(NULLIF(Artists, ''), AlbumArtists) || '|' AS artist_list FROM BaseItems) b
+  ON lower(replace(b.Id, '-', '')) = p.ItemId
+WHERE p.ItemType = 'Audio'
+  AND p.UserId = (SELECT lower(replace(Id, '-', '')) FROM Users WHERE Username = 'YOUR_USERNAME' COLLATE NOCASE);" &gt; jellyfin_history.json</pre>
+        </div>
+        <p>Then upload <code>jellyfin_history.json</code> the same way. Change <code>YOUR_USERNAME</code> to the name you log in to Jellyfin with, and like Navidrome's it brings each artist's MusicBrainz ID and genre with it. A few differences:</p>
+        <ul>
+            <li>The plugin only keeps three months of plays to start with. Set it to keep them forever in its settings (Dashboard, then Playback Reporting) or you'll lose the rest.</li>
+            <li>It does record how long you actually listened for, so that's what gets counted, up to the length of the song.</li>
+            <li>Plays of songs that have since left your library, or moved to a different folder, can't be matched up any more, so they're left out.</li>
+        </ul>
+
         <p class="info-footer"><a href="../">Back to Unwrapper</a></p>
     </main>
 
     <script>
-        // Copies the Navidrome command. Clipboard needs https (or localhost), so fall back to selecting it
-        document.querySelector('.copy-btn').addEventListener('click', async (e) => {
-            const pre = document.getElementById('navidrome-query');
+        // Copies the Navidrome or Jellyfin command. Clipboard needs https (or localhost), so fall back to selecting it
+        document.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', async (e) => {
+            const pre = btn.parentElement.querySelector('pre');
             try {
                 await navigator.clipboard.writeText(pre.textContent);
                 e.target.textContent = 'Copied';
@@ -86,7 +113,7 @@ WHERE s.user_id = (SELECT id FROM user WHERE user_name = 'YOUR_USERNAME');" &gt;
                 e.target.textContent = 'Selected, press Ctrl+C';
             }
             setTimeout(() => e.target.textContent = 'Copy', 2000);
-        });
+        }));
     </script>
 </body>
 </html>

@@ -57,6 +57,29 @@ WHERE s.user_id = (SELECT id FROM user WHERE user_name = 'YOUR_USERNAME');" > na
 
 Then upload `navidrome_history.json`, on its own or along with your Spotify files. Change `YOUR_USERNAME` to the name you log in to Navidrome with, so you only get your own plays. It also takes each artist's MusicBrainz ID and the genre from your tags, which keep artists together if they've been renamed and give the Fun tab genres without looking them up. You'll need `sqlite3` installed on the server. Navidrome doesn't record how long you actually listened for, only that you got at least halfway, so each play counts as the whole song or the time until the next play, whichever's shorter.
 
+If it's [Jellyfin](https://jellyfin.org/) (10.11 or newer), its [Playback Reporting](https://github.com/jellyfin/jellyfin-plugin-playbackreporting) plugin keeps a record of every play too. On your server, in Jellyfin's data folder (the one with `jellyfin.db` and `playback_reporting.db` in it), run:
+
+```bash
+sqlite3 -readonly jellyfin.db "
+ATTACH 'playback_reporting.db' AS pr;
+SELECT json_group_array(json_object(
+  'ts', strftime('%Y-%m-%dT%H:%M:%SZ', p.DateCreated, 'utc'),
+  'ms_played', MIN(p.PlayDuration * 1000, COALESCE(b.RunTimeTicks / 10000, p.PlayDuration * 1000)),
+  'platform', 'jellyfin',
+  'master_metadata_track_name', b.Name,
+  'master_metadata_album_artist_name', substr(b.artist_list, 1, instr(b.artist_list, '|') - 1),
+  'master_metadata_album_album_name', b.Album,
+  'artist_mbid', (SELECT ProviderValue FROM BaseItemProviders WHERE ItemId = b.Id AND ProviderId = 'MusicBrainzArtist'),
+  'genre', NULLIF(b.Genres, '')))
+FROM pr.PlaybackActivity p
+JOIN (SELECT *, COALESCE(NULLIF(Artists, ''), AlbumArtists) || '|' AS artist_list FROM BaseItems) b
+  ON lower(replace(b.Id, '-', '')) = p.ItemId
+WHERE p.ItemType = 'Audio'
+  AND p.UserId = (SELECT lower(replace(Id, '-', '')) FROM Users WHERE Username = 'YOUR_USERNAME' COLLATE NOCASE);" > jellyfin_history.json
+```
+
+Then upload `jellyfin_history.json` the same way, and change `YOUR_USERNAME` to the name you log in to Jellyfin with. The plugin only keeps three months of plays to start with, so set it to keep them forever in its settings (Dashboard, then Playback Reporting). It records how long you actually listened for, so that's what's counted, up to the length of the song. Plays of songs that have since left your library, or moved folder, can't be matched up any more and are left out.
+
 ## Running it yourself
 
 It's plain HTML, CSS and JavaScript with no build step and no dependencies. The JavaScript uses modules, which browsers won't load straight from a file, so serve the folder instead:
