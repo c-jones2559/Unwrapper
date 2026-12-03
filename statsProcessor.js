@@ -1,7 +1,7 @@
-import { sOnEnd } from './timeBits.js?v=299635bb';
-import { buildGraphData, drawGraph } from './graph.js?v=299635bb';
-import { drawCard, themes, findAlbumCover } from './share.js?v=299635bb';
-import { minPlayMs, capNavidromePlays, nameKey, buildNameKeys } from './plays.js?v=299635bb';
+import { sOnEnd } from './timeBits.js?v=5efc8ca4';
+import { buildGraphData, drawGraph } from './graph.js?v=5efc8ca4';
+import { drawCard, themes, findAlbumCover } from './share.js?v=5efc8ca4';
+import { minPlayMs, capNavidromePlays, nameKey, buildNameKeys } from './plays.js?v=5efc8ca4';
 
 // 1. The Global State
 let appState = {

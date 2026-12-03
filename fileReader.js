@@ -1,5 +1,5 @@
-import { calculateStats, clearStats, announce, autoStartGenres } from './statsProcessor.js?v=299635bb';
-import { fromAccountData, removeDuplicates } from './plays.js?v=299635bb';
+import { calculateStats, clearStats, announce, autoStartGenres } from './statsProcessor.js?v=5efc8ca4';
+import { fromAccountData, removeDuplicates } from './plays.js?v=5efc8ca4';
 
 // 1. Helper function to promise-ify the FileReader (makes life way easier)
 const readJsonFile = (file) => {

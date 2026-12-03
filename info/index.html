@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../style.css?v=299635bb">
+    <link rel="stylesheet" href="../style.css?v=5efc8ca4">
     <title>Unwrapper - Info</title>
     <link rel="manifest" href="../manifest.json">
     <link rel="icon" href="../icons/icon-192.png" type="image/png">
@@ -47,7 +47,12 @@
         <p>Genres on the Fun tab are the other one. Your files don't say what genre anything is, so once your files are processed, the names of your top 100 artists get looked up on <a href="https://musicbrainz.org/">MusicBrainz</a>. You can stop it with the Stop button on the Fun tab, which it remembers, and the answers are kept in your browser so it's only done once.</p>
 
         <h2>Moved off Spotify?</h2>
-        <p>If you've gone self-hosted with <a href="https://www.navidrome.org/">Navidrome</a> (0.59 or newer), it keeps its own record of every play, and you can export that in the same format. On your server, in Navidrome's data folder (the one with <code>navidrome.db</code> in it), run:</p>
+        <p>If you've gone self-hosted with <a href="https://www.navidrome.org/">Navidrome</a> or <a href="https://jellyfin.org/">Jellyfin</a>, they keep their own record of every play, and you can export it in the same format as Spotify's files. Then upload it here, on its own or along with your Spotify files.</p>
+        <p>You'll need <code>sqlite3</code> installed on the server (<code>sudo apt install sqlite3</code> on Debian or Ubuntu), and to change <code>YOUR_USERNAME</code> to the name you log in with, so you only get your own plays. The export also brings each artist's MusicBrainz ID and genre from your tags, which keep artists together if they've been renamed and give the Fun tab genres without looking them up.</p>
+
+        <details>
+        <summary>Navidrome</summary>
+        <p>Needs Navidrome 0.59 or newer. On your server, in Navidrome's data folder (the one with <code>navidrome.db</code> in it), run:</p>
         <div class="code-block">
             <button class="copy-btn" type="button">Copy</button>
 <pre id="navidrome-query">sqlite3 -readonly navidrome.db "
@@ -63,15 +68,16 @@ SELECT json_group_array(json_object(
 FROM scrobbles s JOIN media_file m ON m.id = s.media_file_id
 WHERE s.user_id = (SELECT id FROM user WHERE user_name = 'YOUR_USERNAME');" &gt; navidrome_history.json</pre>
         </div>
-        <p>Then upload <code>navidrome_history.json</code> here, on its own or along with your Spotify files. A few things to know:</p>
+        <p>Then upload <code>navidrome_history.json</code>. A few things to know:</p>
         <ul>
-            <li>You'll need <code>sqlite3</code> installed on the server (<code>sudo apt install sqlite3</code> on Debian or Ubuntu).</li>
-            <li>Change <code>YOUR_USERNAME</code> to the name you log in to Navidrome with, so you only get your own plays.</li>
-            <li>It also takes each artist's MusicBrainz ID and the genre from your tags, which keep artists together if they've been renamed and give the Fun tab genres without looking them up. An export from before these were added still works.</li>
             <li>Navidrome doesn't record how long you actually listened for, only that you got at least halfway, so each play counts as the whole song or the time until the next play, whichever's shorter.</li>
+            <li>An export from before the MusicBrainz IDs and genres were added still works.</li>
         </ul>
+        </details>
 
-        <p>If it's <a href="https://jellyfin.org/">Jellyfin</a> (10.11 or newer), its <a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting">Playback Reporting</a> plugin keeps a record of every play too. On your server, in Jellyfin's data folder (the one with <code>jellyfin.db</code> and <code>playback_reporting.db</code> in it), run:</p>
+        <details>
+        <summary>Jellyfin</summary>
+        <p>Needs Jellyfin 10.11 or newer, with the <a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting">Playback Reporting</a> plugin, which is what keeps the record of every play. On your server, in Jellyfin's data folder (the one with <code>jellyfin.db</code> and <code>playback_reporting.db</code> in it), run:</p>
         <div class="code-block">
             <button class="copy-btn" type="button">Copy</button>
 <pre>sqlite3 -readonly jellyfin.db "
@@ -91,12 +97,13 @@ JOIN (SELECT *, COALESCE(NULLIF(Artists, ''), AlbumArtists) || '|' AS artist_lis
 WHERE p.ItemType = 'Audio'
   AND p.UserId = (SELECT lower(replace(Id, '-', '')) FROM Users WHERE Username = 'YOUR_USERNAME' COLLATE NOCASE);" &gt; jellyfin_history.json</pre>
         </div>
-        <p>Then upload <code>jellyfin_history.json</code> the same way. Change <code>YOUR_USERNAME</code> to the name you log in to Jellyfin with, and like Navidrome's it brings each artist's MusicBrainz ID and genre with it. A few differences:</p>
+        <p>Then upload <code>jellyfin_history.json</code>. A few things to know:</p>
         <ul>
             <li>The plugin only keeps three months of plays to start with. Set it to keep them forever in its settings (Dashboard, then Playback Reporting) or you'll lose the rest.</li>
-            <li>It does record how long you actually listened for, so that's what gets counted, up to the length of the song.</li>
+            <li>It records how long you actually listened for, so that's what gets counted, up to the length of the song.</li>
             <li>Plays of songs that have since left your library, or moved to a different folder, can't be matched up any more, so they're left out.</li>
         </ul>
+        </details>
 
         <p class="info-footer"><a href="../">Back to Unwrapper</a></p>
     </main>

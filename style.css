@@ -851,6 +851,43 @@ a:hover {
     background: #444;
 }
 
+/* The Navidrome and Jellyfin instructions, closed until you open the one you want */
+.info details {
+    border: 1px solid #333;
+    border-radius: 8px;
+    margin: 0.75rem 0;
+}
+
+.info details[open] {
+    padding-bottom: 0.25rem;
+}
+
+.info details > :not(summary) {
+    margin-left: 1rem;
+    margin-right: 1rem;
+}
+
+.info summary {
+    cursor: pointer;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    color: #f3f3f3;
+    font-weight: bold;
+}
+
+.info summary:hover {
+    background: #282828;
+}
+
+.info details[open] summary {
+    border-bottom: 1px solid #333;
+    border-radius: 8px 8px 0 0;
+}
+
+.info summary::marker {
+    color: #1db954;
+}
+
 .info-footer {
     margin-top: 3rem !important;
     text-align: center;
